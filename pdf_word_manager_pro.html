@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF & Word Manager Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#243447;font-family:Arial,sans-serif}
+header{background:linear-gradient(135deg,#203b59,#2864b4);color:white;text-align:center;padding:30px 16px}
+h1{margin:0 0 8px;font-size:clamp(24px,4vw,34px)}header p{margin:0;color:#e5edf8}
+main{max-width:1000px;margin:26px auto;padding:0 16px 40px}.intro{text-align:center;color:#66758a;line-height:1.6}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}
+.tool,.panel{background:white;border:1px solid #e4e9f0;border-radius:14px;padding:19px;box-shadow:0 4px 14px #1e32500d}
+.tool{display:flex;flex-direction:column;min-height:190px}.icon{width:46px;height:46px;border-radius:11px;display:grid;place-items:center;color:white;font-weight:bold;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 8px}.tool p{font-size:13px;color:#66758a;line-height:1.5;flex:1}
+button,.file-label{border:0;border-radius:8px;padding:12px 14px;background:#2864b4;color:white;font-weight:bold;font-size:13px;cursor:pointer;text-align:center;display:inline-block}
+button:hover,.file-label:hover{filter:brightness(.93)}input[type=file]{display:none}
+.panel{margin-top:20px}.panel h2{font-size:18px}textarea{width:100%;min-height:190px;padding:13px;border:1px solid #ccd5e0;border-radius:9px;font:14px/1.6 Arial;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.secondary{background:#64748b}
+.status{margin-top:16px;padding:12px 14px;border-radius:8px;background:#e8edf3;color:#34445a;font-size:13px;line-height:1.5}
+.status.error{background:#fff0f0;color:#a12626}.status.success{background:#eaf7ef;color:#17633b}
+.note{font-size:12px;color:#66758a;line-height:1.6;margin-top:15px}
+#renderArea{position:fixed;left:-10000px;top:0;width:760px;background:white;color:#111;padding:30px;z-index:-1}
+footer{text-align:center;color:#8190a3;font-size:12px;padding:0 16px 24px}
+@media(max-width:520px){header{padding:24px 14px}.tool{min-height:170px}.panel{padding:14px}}
+</style></head>
+<body>
+<header><h1>PDF & Word Manager Pro</h1><p>Dokumente einfach umwandeln, lesen und exportieren</p></header>
+<main>
+<p class="intro">Wähle eine Funktion aus. Deine Dateien werden direkt in deinem Browser verarbeitet.</p>
+<section class="tools">
+<article class="tool"><div class="icon" style="background:#2864b4">W→P</div><h2>Word in PDF umwandeln</h2><p>Eine DOCX-Datei auswählen und als PDF speichern.</p><label class="file-label" for="wordFile">Word-Datei auswählen</label><input id="wordFile" type="file" accept=".docx"></article>
+<article class="tool"><div class="icon" style="background:#23865b">P→W</div><h2>PDF in Word umwandeln</h2><p>Text aus einer PDF extrahieren und als DOCX-Datei herunterladen.</p><label class="file-label" for="pdfWordFile" style="background:#23865b">PDF-Datei auswählen</label><input id="pdfWordFile" type="file" accept=".pdf"></article>
+<article class="tool"><div class="icon" style="background:#7654a8">TXT</div><h2>PDF-Text extrahieren</h2><p>Den Text aller PDF-Seiten auslesen und als TXT-Datei speichern.</p><label class="file-label" for="pdfTextFile" style="background:#7654a8">PDF-Datei auswählen</label><input id="pdfTextFile" type="file" accept=".pdf"></article>
+<article class="tool"><div class="icon" style="background:#bd762b">IMG</div><h2>Bild in PDF umwandeln</h2><p>JPG-, PNG- oder WEBP-Bilder auswählen und als PDF speichern.</p><label class="file-label" for="imageFiles" style="background:#bd762b">Bilder auswählen</label><input id="imageFiles" type="file" accept="image/*" multiple></article>
+<article class="tool"><div class="icon" style="background:#287b8c">T→P</div><h2>Text in PDF umwandeln</h2><p>Eigenen Text eingeben und als PDF herunterladen.</p><button id="showTextPanel" style="background:#287b8c">Text eingeben</button></article>
+</section>
+<section class="panel" id="textPanel" hidden><h2>Text in PDF umwandeln</h2><textarea id="plainText" placeholder="Schreibe oder füge hier deinen Text ein..."></textarea><div class="row"><button id="makeTextPdf" style="background:#287b8c">Als PDF herunterladen</button></div></section>
+<section class="panel"><h2>Ergebnis / PDF-Text</h2><textarea id="resultText" placeholder="Hier erscheinen extrahierte PDF-Texte..." readonly></textarea><div class="row"><button id="downloadTxt" class="secondary" disabled>Text als TXT herunterladen</button><button id="clearText" class="secondary">Leeren</button></div><div id="status" class="status" role="status">Bereit. Bitte eine Funktion auswählen.</div>
+<p class="note"><b>Hinweise:</b> Eine Internetverbindung ist nötig, damit die Bibliotheken geladen werden. PDF → Word übernimmt den extrahierten Text, nicht das ursprüngliche Layout oder alle Bilder und Tabellen. Bei gescannten PDFs ist OCR erforderlich. DOCX → PDF kann komplexe Word-Formatierungen verändern.</p></section>
+</main><div id="renderArea"></div><footer>PDF & Word Manager Pro · Verarbeitung im Browser</footer>
+<script>
+(()=> {
+const $=id=>document.getElementById(id),status=$('status'),result=$('resultText');let latestText='';
+function msg(t,type=''){status.textContent=t;status.className='status'+(type?' '+type:'')}
+function base(n){return n.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_')||'document'}
+function save(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function libs(...names){if(names.some(n=>!window[n]))throw Error('Eine Bibliothek wurde nicht geladen. Bitte Internetverbindung prüfen und die Seite neu laden.')}
+async function pdfText(file){
+libs('pdfjsLib');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let out='';
+for(let n=1;n<=pdf.numPages;n++){msg('PDF wird gelesen: Seite '+n+' von '+pdf.numPages+' ...');const p=await pdf.getPage(n),c=await p.getTextContent();out+='\n--- Seite '+n+' ---\n'+c.items.map(x=>x.str).join(' ')+'\n';}
+return out.trim()}
+$('wordFile').onchange=async function(){const f=this.files[0];if(!f)return;try{
+libs('mammoth','html2pdf','DOMPurify');msg('Word-Datei wird verarbeitet ...');const r=await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()}),area=$('renderArea');
+area.innerHTML=DOMPurify.sanitize(r.value);area.style.cssText='position:static;left:auto;width:760px;background:white;color:#111;padding:30px';
+await html2pdf().set({margin:10,filename:base(f.name)+'.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:1.5,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(area).save();
+area.innerHTML='';area.removeAttribute('style');msg('Word-Datei erfolgreich als PDF gespeichert.','success')
+}catch(e){msg('Fehler bei Word → PDF: '+e.message,'error')}this.value=''};
+$('pdfTextFile').onchange=async function(){const f=this.files[0];if(!f)return;try{const t=await pdfText(f);latestText=t;result.value=t;$('downloadTxt').disabled=!t;msg('Text wurde aus der PDF extrahiert.','success')}catch(e){msg('Fehler beim Lesen der PDF: '+e.message,'error')}this.value=''};
+$('pdfWordFile').onchange=async function(){const f=this.files[0];if(!f)return;try{libs('docx');const t=await pdfText(f);latestText=t;result.value=t;$('downloadTxt').disabled=!t;
+const {Document,Packer,Paragraph,TextRun}=docx,children=t.split('\n').map(s=>new Paragraph({children:[new TextRun(s||' ')]}));
+const d=new Document({sections:[{children}]});save(await Packer.toBlob(d),base(f.name)+'.docx');msg('DOCX erstellt. Der Text wurde übernommen; das PDF-Layout bleibt nicht vollständig erhalten.','success')
+}catch(e){msg('Fehler bei PDF → Word: '+e.message,'error')}this.value=''};
+$('imageFiles').onchange=async function(){const files=[...this.files];if(!files.length)return;try{libs('html2pdf');const area=$('renderArea');area.innerHTML='';area.style.cssText='position:static;left:auto;width:760px;background:white;padding:25px';
+for(let i=0;i<files.length;i++){const f=files[i];if(!f.type.startsWith('image/'))continue;if(i){const br=document.createElement('div');br.style.pageBreakBefore='always';area.appendChild(br)}
+const img=document.createElement('img');img.src=URL.createObjectURL(f);img.style.cssText='display:block;max-width:100%;max-height:950px;object-fit:contain;margin:auto';area.appendChild(img);await new Promise((ok,no)=>{img.onload=ok;img.onerror=no})}
+await html2pdf().set({margin:8,filename:'bilder.pdf',image:{type:'jpeg',quality:.95},html2canvas:{scale:1.5},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(area).save();
+area.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));area.innerHTML='';area.removeAttribute('style');msg('Bild(er) erfolgreich als PDF gespeichert.','success')
+}catch(e){msg('Fehler bei Bild → PDF: '+e.message,'error')}this.value=''};
+$('showTextPanel').onclick=()=>{$('textPanel').hidden=false;$('plainText').focus()};
+$('makeTextPdf').onclick=async()=>{const t=$('plainText').value.trim();if(!t){msg('Bitte zuerst einen Text eingeben.','error');return}try{libs('html2pdf');const a=$('renderArea');a.innerHTML='';a.style.cssText='position:static;left:auto;width:760px;background:white;color:#111;padding:30px';const d=document.createElement('div');d.style.cssText='white-space:pre-wrap;font:14px/1.6 Arial';d.textContent=t;a.appendChild(d);await html2pdf().set({margin:15,filename:'text.pdf',html2canvas:{scale:1.5},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(a).save();a.innerHTML='';a.removeAttribute('style');msg('Text erfolgreich als PDF gespeichert.','success')}catch(e){msg('Fehler bei Text → PDF: '+e.message,'error')}};
+$('downloadTxt').onclick=()=>{if(latestText)save(new Blob([latestText],{type:'text/plain;charset=utf-8'}),'extrahierter-text.txt')};
+$('clearText').onclick=()=>{result.value='';latestText='';$('downloadTxt').disabled=true;msg('Textfeld geleert.')};
+})();
+</script></body></html>
